@@ -15,6 +15,7 @@
                 <flux:navlist.group :heading="__('Platform')" class="grid">
                     <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:navlist.item>
                     <flux:navlist.item icon="home" :href="route('genres.index')" :current="request()->routeIs('genres.index')" wire:navigate>{{ __('Category List') }}</flux:navlist.item>
+                    <flux:navlist.item icon="trash" :href="route('trash.index')" :current="request()->routeIs('trash.*')" wire:navigate>{{ __('Trash') }}</flux:navlist.item>
                 </flux:navlist.group>
             </flux:navlist>
 

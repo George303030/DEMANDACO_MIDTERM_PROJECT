@@ -41,6 +41,6 @@ class GenreController extends Controller
     public function destroy(Genre $genre)
     {
         $genre->delete();
-        return redirect()->back()->with('success', 'Genre deleted successfully');
+        return redirect()->back()->with('success', 'Genre moved to trash successfully');
     }
 }

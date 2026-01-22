@@ -104,10 +104,58 @@
                             @enderror
                         </div>
 
+                        {{-- Photo Upload --}}
+                        <div class="md:col-span-2">
+                            <label class="mb-2 block text-sm font-medium text-orange-300">Photo (JPG/PNG, Max 2MB)</label>
+                            <input type="file" id="add_photo" name="photo" accept="image/jpeg,image/jpg,image/png" 
+                                class="w-full rounded-lg border border-orange-600 bg-gray-900 px-4 py-2 text-sm text-gray-50 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30">
+                            <div id="add_photo_preview" class="mt-2"></div>
+                            @error('photo')
+                                <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <div class="md:col-span-2">
                             <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500/40">
                                 Add Game
                             </button>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Search and Filter Section --}}
+                <div class="mb-6 rounded-lg border border-orange-700 bg-gray-800/70 p-4 shadow-xl">
+                    <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap gap-4 items-end">
+                        {{-- Search --}}
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="mb-2 block text-sm font-medium text-orange-300">Search</label>
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, developer, or publisher" 
+                                class="w-full rounded-lg border border-orange-600 bg-gray-900 px-4 py-2 text-sm text-gray-50 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30">
+                        </div>
+
+                        {{-- Filter by Genre --}}
+                        <div class="min-w-[200px]">
+                            <label class="mb-2 block text-sm font-medium text-orange-300">Filter by Genre</label>
+                            <select name="genre_id" 
+                                class="w-full rounded-lg border border-orange-600 bg-gray-900 px-4 py-2 text-sm text-gray-50 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30">
+                                <option value="">All Genres</option>
+                                @foreach($genres as $genre)
+                                    <option value="{{ $genre->id }}" {{ request('genre_id') == $genre->id ? 'selected' : '' }}>{{ $genre->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Buttons --}}
+                        <div class="flex gap-2">
+                            <button type="submit" class="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-700">
+                                Search
+                            </button>
+                            <a href="{{ route('dashboard') }}" class="rounded-lg border border-orange-600 px-4 py-2 text-sm font-medium text-orange-300 transition-colors hover:bg-gray-700">
+                                Clear
+                            </a>
+                            <a href="{{ route('games.export.pdf', request()->query()) }}" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700">
+                                Export PDF
+                            </a>
                         </div>
                     </form>
                 </div>
@@ -119,6 +167,7 @@
                             <thead>
                                 <tr class="border-b border-orange-700 bg-gray-800/70">
                                     <th class="px-4 py-3 text-sm font-semibold text-orange-200">#</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-orange-200">Photo</th>
                                     <th class="px-4 py-3 text-sm font-semibold text-orange-200">Game Name</th>
                                     <th class="px-4 py-3 text-sm font-semibold text-orange-200">Genre</th>
                                     <th class="px-4 py-3 text-sm font-semibold text-orange-200">Release Year</th>
@@ -131,6 +180,16 @@
                                 @forelse($games as $game) 
                                     <tr class="transition-colors hover:bg-gray-800/50" id="game-row-{{ $game->id }}">
                                         <td class="px-4 py-3 text-sm text-gray-400">{{ $loop->iteration }}</td>
+                                        <td class="px-4 py-3">
+                                            @if($game->photo)
+                                                <img src="{{ asset('storage/' . $game->photo) }}" alt="{{ $game->name }}" 
+                                                    class="h-12 w-12 rounded-full object-cover border-2 border-orange-600">
+                                            @else
+                                                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-orange-600 text-sm font-bold text-white border-2 border-orange-700">
+                                                    {{ $game->initials }}
+                                                </div>
+                                            @endif
+                                        </td>
                                         <td class="px-4 py-3 text-sm font-medium text-white">
                                             <span class="game-name-display">{{ $game->name }}</span> 
                                         </td>
@@ -154,6 +213,7 @@
                                                 '{{ $game->release_year }}',
                                                 '{{ addslashes($game->developer) }}',
                                                 '{{ addslashes($game->publisher) }}',
+                                                '{{ $game->photo ? asset('storage/' . $game->photo) : '' }}'
                                             );" class="text-orange-400 transition-colors hover:text-orange-300">
                                                 Edit
                                             </button>
@@ -169,7 +229,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" class="px-4 py-8 text-center text-sm text-orange-300">
+                                        <td colspan="8" class="px-4 py-8 text-center text-sm text-orange-300">
                                             No games found. Add your first game above!
                                         </td>
                                     </tr>
@@ -186,7 +246,7 @@
 <div id="editGameModal" class="fixed inset-0 hidden items-center justify-center bg-black/70 z-[9999]">
     <div class="w-full max-w-2xl rounded-xl border border-orange-700 bg-gray-800 p-6 shadow-2xl">
         <h2 class="mb-4 text-lg font-semibold text-orange-400">Edit Game</h2>
-        <form id="editGameForm" method="POST">
+        <form id="editGameForm" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div class="grid gap-4 md:grid-cols-2">
@@ -225,6 +285,13 @@
                     <input type="text" id="edit_publisher" name="publisher"
                            class="w-full rounded-lg border border-orange-600 bg-gray-900 px-4 py-2 text-sm text-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/30">
                 </div>
+                {{-- Photo Upload --}}
+                <div class="md:col-span-2">
+                    <label class="mb-2 block text-sm font-medium text-orange-300">Photo (JPG/PNG, Max 2MB)</label>
+                    <input type="file" id="edit_photo" name="photo" accept="image/jpeg,image/jpg,image/png"
+                           class="w-full rounded-lg border border-orange-600 bg-gray-900 px-4 py-2 text-sm text-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/30">
+                    <div id="edit_photo_preview" class="mt-2"></div>
+                </div>
             </div>
             <div class="mt-6 flex justify-end gap-3">
                 <button type="button" onclick="closeEditModal()" class="rounded-lg border border-orange-600 px-4 py-2 text-sm font-medium text-orange-300 hover:bg-gray-700">Cancel</button>
@@ -235,8 +302,7 @@
 </div>
 
 <script>
-    // The editGame function doesn't need changes other than removing the unused 'rating' parameter from the call.
-    function editGame(id, name, genre_id, release_year, developer, publisher) {
+    function editGame(id, name, genre_id, release_year, developer, publisher, photo) {
         document.getElementById('editGameModal').classList.remove('hidden');
         document.getElementById('editGameModal').classList.add('flex');
         document.getElementById('editGameForm').action = `/games/${id}`; 
@@ -246,12 +312,49 @@
         document.getElementById('edit_release_year').value = release_year;
         document.getElementById('edit_developer').value = developer;
         document.getElementById('edit_publisher').value = publisher;
+        
+        // Show photo preview if exists
+        const previewDiv = document.getElementById('edit_photo_preview');
+        if (photo) {
+            previewDiv.innerHTML = `<img src="${photo}" alt="Current photo" class="h-20 w-20 rounded-full object-cover border-2 border-orange-600">`;
+        } else {
+            previewDiv.innerHTML = '';
+        }
     }
 
     function closeEditModal() {
         document.getElementById('editGameModal').classList.add('hidden');
         document.getElementById('editGameModal').classList.remove('flex');
         document.getElementById('editGameForm').reset();
+        document.getElementById('edit_photo_preview').innerHTML = '';
     }
+
+    // Preview photo on file selection in edit modal
+    document.getElementById('edit_photo')?.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewDiv = document.getElementById('edit_photo_preview');
+                previewDiv.innerHTML = `<img src="${e.target.result}" alt="Preview" class="h-20 w-20 rounded-full object-cover border-2 border-orange-600 mt-2">`;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Preview photo on file selection in add form
+    document.getElementById('add_photo')?.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewDiv = document.getElementById('add_photo_preview');
+                previewDiv.innerHTML = `<img src="${e.target.result}" alt="Preview" class="h-20 w-20 rounded-full object-cover border-2 border-orange-600">`;
+            };
+            reader.readAsDataURL(file);
+        } else {
+            document.getElementById('add_photo_preview').innerHTML = '';
+        }
+    });
 </script>
 </x-layouts.app>
